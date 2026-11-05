@@ -1,3 +1,4 @@
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
 
 /// DatabaseValueConvertible is free for ReferenceConvertible types whose
@@ -45,3 +46,4 @@ where
         return (self as! ReferenceType).databaseValue
     }
 }
+#endif

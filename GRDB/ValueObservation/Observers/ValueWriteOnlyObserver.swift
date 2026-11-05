@@ -1,4 +1,9 @@
+import Dispatch
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 /// `ValueWriteOnlyObserver` observes the database for `ValueObservation`.
 ///
@@ -124,7 +129,7 @@ where Writer: DatabaseWriter,
     }
     
     /// Protects `databaseAccess` and `notificationCallbacks`.
-    private let lock = NSLock()
+    private let lock = Lock()
     
     /// The dispatch queue where database values are reduced into observed
     /// values before being notified. Protects `reducer`.

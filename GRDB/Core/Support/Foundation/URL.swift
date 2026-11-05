@@ -1,5 +1,10 @@
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
+#if FullFoundation || !canImport(FoundationEssentials)
 /// NSURL stores its absoluteString in the database.
 extension NSURL: DatabaseValueConvertible {
     
@@ -22,3 +27,16 @@ extension NSURL: DatabaseValueConvertible {
 
 /// URL stores its absoluteString in the database.
 extension URL: DatabaseValueConvertible { }
+#else
+/// URL stores its absoluteString in the database.
+extension URL: DatabaseValueConvertible {
+    /// Returns a TEXT database value containing the absolute URL.
+    public var databaseValue: DatabaseValue {
+        absoluteString.databaseValue
+    }
+    
+    public static func fromDatabaseValue(_ dbValue: DatabaseValue) -> URL? {
+        String.fromDatabaseValue(dbValue).flatMap { URL(string: $0) }
+    }
+}
+#endif

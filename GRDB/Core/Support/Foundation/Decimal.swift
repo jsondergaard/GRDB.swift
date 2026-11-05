@@ -10,15 +10,23 @@ import SQLCipher
 import GRDBSQLite
 #endif
 
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 /// Decimal adopts DatabaseValueConvertible
 extension Decimal: DatabaseValueConvertible {
     /// Returns a TEXT decimal value.
     public var databaseValue: DatabaseValue {
+        #if FullFoundation || !canImport(FoundationEssentials)
         NSDecimalNumber(decimal: self)
             .description(withLocale: Locale(identifier: "en_US_POSIX"))
             .databaseValue
+        #else
+        description.databaseValue
+        #endif
     }
     
     /// Creates an `Decimal` with the specified database value.

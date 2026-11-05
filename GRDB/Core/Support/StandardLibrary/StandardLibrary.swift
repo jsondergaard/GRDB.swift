@@ -10,7 +10,11 @@ import SQLCipher
 import GRDBSQLite
 #endif
 
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 // MARK: - Value Types
 
@@ -744,6 +748,7 @@ extension DatabaseFunction {
             return string.uppercased()
         }
 
+    #if FullFoundation || !canImport(FoundationEssentials)
     /// An SQL function that calls the Foundation
     /// `String.localizedCapitalized` property.
     ///
@@ -807,6 +812,7 @@ extension DatabaseFunction {
             }
             return string.localizedUppercase
         }
+    #endif
 }
 
 
@@ -853,6 +859,7 @@ extension DatabaseCollation {
             (lhs < rhs) ? .orderedAscending : ((lhs == rhs) ? .orderedSame : .orderedDescending)
         }
     
+    #if FullFoundation || !canImport(FoundationEssentials)
     /// A collation that compares strings according to the Foundation
     /// `String.caseInsensitiveCompare(_:)` method.
     ///
@@ -968,4 +975,5 @@ extension DatabaseCollation {
         DatabaseCollation("swiftLocalizedStandardCompare") { (lhs, rhs) in
             lhs.localizedStandardCompare(rhs)
         }
+    #endif
 }

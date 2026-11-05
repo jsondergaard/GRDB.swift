@@ -59,6 +59,17 @@ let package = Package(
         .library(name: "GRDB", targets: ["GRDB"]),
         .library(name: "GRDB-dynamic", type: .dynamic, targets: ["GRDB"]),
     ],
+    traits: [
+        .trait(
+            name: "FullFoundation",
+            description: """
+                Builds on full Foundation. Without it, platforms that have FoundationEssentials \
+                (Linux, Android, Windows) build on that instead, which leaves out ICU, and GRDB \
+                there has no NSNumber, NSString, NSData, NSNull, NSURL, NSUUID, NSDecimalNumber \
+                or CGFloat conformances and no localized string collations.
+                """),
+        .default(enabledTraits: ["FullFoundation"]),
+    ],
     dependencies: dependencies,
     targets: [
         // GRDB+SQLCipher: Delete the GRDBSQLite target

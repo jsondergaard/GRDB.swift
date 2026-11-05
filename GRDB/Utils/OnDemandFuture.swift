@@ -1,6 +1,10 @@
 #if canImport(Combine)
 import Combine
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 /// A publisher that eventually produces one value and then finishes or fails.
 ///
@@ -48,7 +52,7 @@ where Downstream: Subscriber & GRDBSendableMetatype
     }
     
     private var state: State
-    private let lock = NSRecursiveLock() // Allow re-entrancy
+    private let lock = RecursiveLock() // Allow re-entrancy
     
     init(
         attemptToFulfill: @escaping @Sendable (@escaping Promise) -> Void,

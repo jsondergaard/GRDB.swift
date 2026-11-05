@@ -1,4 +1,8 @@
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 /// A type that builds database queries with the Swift language instead of SQL.
 ///
@@ -310,11 +314,30 @@ extension TableRecord {
     /// - HTTPRequest -> "httpRequest"
     /// - TOEFL -> "toefl"
     static var defaultDatabaseTableName: String {
+        #if FullFoundation || !canImport(FoundationEssentials)
         if let cached = defaultDatabaseTableNameCache.object(forKey: "\(Self.self)" as NSString) {
             return cached as String
         }
         let typeName = "\(Self.self)".replacingOccurrences(of: "(.)\\b.*$", with: "$1", options: [.regularExpression])
         let initial = typeName.replacingOccurrences(of: "^([A-Z]+).*$", with: "$1", options: [.regularExpression])
+        #else
+        if let cached = defaultDatabaseTableNameCache.withLock({ $0["\(Self.self)"] }) {
+            return cached
+        }
+        // What the regular expressions above keep: the name up to its first
+        // word boundary, and its leading capitals, or the whole name when it
+        // has none.
+        let fullName = "\(Self.self)"
+        func isWord(_ character: Character) -> Bool {
+            character.isLetter || character.isNumber || character == "_"
+        }
+        let firstWordEnd = zip(fullName.indices, fullName.dropFirst())
+            .first { isWord(fullName[$0.0]) != isWord($0.1) }
+            .map { fullName.index(after: $0.0) } ?? fullName.endIndex
+        let typeName = String(fullName[..<firstWordEnd])
+        let capitals = typeName.prefix { ("A"..."Z").contains($0) }
+        let initial = capitals.isEmpty ? typeName : String(capitals)
+        #endif
         let tableName: String
         switch initial.count {
         case typeName.count:
@@ -326,7 +349,11 @@ extension TableRecord {
         default:
             tableName = initial.dropLast().lowercased() + typeName.dropFirst(initial.count - 1)
         }
+        #if FullFoundation || !canImport(FoundationEssentials)
         defaultDatabaseTableNameCache.setObject(tableName as NSString, forKey: "\(Self.self)" as NSString)
+        #else
+        defaultDatabaseTableNameCache.withLock { $0["\(Self.self)"] = tableName }
+        #endif
         return tableName
     }
     
@@ -1000,6 +1027,7 @@ extension TableRecord where Self: Identifiable, ID: DatabaseValueConvertible {
 @available(*, deprecated, renamed: "RecordError")
 public typealias PersistenceError = RecordError
 
+#if FullFoundation || !canImport(FoundationEssentials)
 /// Calculating `defaultDatabaseTableName` is somewhat expensive due to the regular expression evaluation
 ///
 /// This cache mitigates the cost of the calculation by storing the name for later retrieval
@@ -1010,3 +1038,6 @@ public typealias PersistenceError = RecordError
 /// > You can add, remove, and query items in the cache from different
 /// > threads without having to lock the cache yourself.
 nonisolated(unsafe) private let defaultDatabaseTableNameCache = NSCache<NSString, NSString>()
+#else
+private let defaultDatabaseTableNameCache = Mutex<[String: String]>([:])
+#endif

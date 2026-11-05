@@ -10,7 +10,11 @@ import SQLCipher
 import GRDBSQLite
 #endif
 
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 /// A value stored in a database table.
 ///

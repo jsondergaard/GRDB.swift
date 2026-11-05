@@ -437,6 +437,7 @@ extension SQLSpecificExpressible {
     }
 }
 
+#if FullFoundation || !canImport(FoundationEssentials)
 extension SQLSpecificExpressible {
     /// An SQL expression that calls the Foundation
     /// `String.localizedCapitalized` property.
@@ -474,6 +475,7 @@ extension SQLSpecificExpressible {
         DatabaseFunction.localizedUppercase(sqlExpression)
     }
 }
+#endif
 
 // MARK: - Date functions
 

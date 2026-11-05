@@ -6,7 +6,11 @@ import SQLCipher
 #else
 #error("No SQLCipher library configured")
 #endif
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 extension Database {
     

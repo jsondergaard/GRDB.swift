@@ -10,7 +10,11 @@ import SQLCipher
 import GRDBSQLite
 #endif
 
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 /// A database value that holds date components.
 public struct DatabaseDateComponents: Sendable {
@@ -107,7 +111,7 @@ extension DatabaseDateComponents: DatabaseValueConvertible {
             let year = dateComponents.year ?? 0
             let month = dateComponents.month ?? 1
             let day = dateComponents.day ?? 1
-            dateString = String(format: "%04d-%02d-%02d", year, month, day)
+            dateString = "\(year.zeroPadded(4))-\(month.zeroPadded(2))-\(day.zeroPadded(2))"
         default:
             dateString = nil
         }
@@ -117,20 +121,19 @@ extension DatabaseDateComponents: DatabaseValueConvertible {
         case .YMD_HM, .HM:
             let hour = dateComponents.hour ?? 0
             let minute = dateComponents.minute ?? 0
-            timeString = String(format: "%02d:%02d", hour, minute)
+            timeString = "\(hour.zeroPadded(2)):\(minute.zeroPadded(2))"
         case .YMD_HMS, .HMS:
             let hour = dateComponents.hour ?? 0
             let minute = dateComponents.minute ?? 0
             let second = dateComponents.second ?? 0
-            timeString = String(format: "%02d:%02d:%02d", hour, minute, second)
+            timeString = "\(hour.zeroPadded(2)):\(minute.zeroPadded(2)):\(second.zeroPadded(2))"
         case .YMD_HMSS, .HMSS:
             let hour = dateComponents.hour ?? 0
             let minute = dateComponents.minute ?? 0
             let second = dateComponents.second ?? 0
             let nanosecond = dateComponents.nanosecond ?? 0
-            timeString = String(
-                format: "%02d:%02d:%02d.%03d",
-                hour, minute, second, Int(round(Double(nanosecond) / 1_000_000.0)))
+            let millisecond = Int((Double(nanosecond) / 1_000_000.0).rounded())
+            timeString = "\(hour.zeroPadded(2)):\(minute.zeroPadded(2)):\(second.zeroPadded(2)).\(millisecond.zeroPadded(3))"
         default:
             timeString = nil
         }
@@ -179,5 +182,15 @@ extension DatabaseDateComponents: Encodable {
     public func encode(to encoder: Encoder) throws {
         var container = encoder.singleValueContainer()
         try container.encode(String.fromDatabaseValue(databaseValue)!)
+    }
+}
+
+extension Int {
+    /// The number zero-padded to `width` characters, as `%0Nd` writes it;
+    /// `String(format:)` needs full Foundation.
+    fileprivate func zeroPadded(_ width: Int) -> String {
+        let digits = String(magnitude)
+        let padding = String(repeating: "0", count: Swift.max(0, width - digits.count - (self < 0 ? 1 : 0)))
+        return (self < 0 ? "-" : "") + padding + digits
     }
 }

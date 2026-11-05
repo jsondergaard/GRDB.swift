@@ -1,8 +1,10 @@
 #if canImport(CoreGraphics)
 import CoreGraphics
-#elseif !canImport(Darwin)
+#elseif FullFoundation
 import Foundation
 #endif
+
+#if canImport(CoreGraphics) || FullFoundation
 
 /// CGFloat adopts DatabaseValueConvertible
 extension CGFloat: DatabaseValueConvertible {
@@ -18,3 +20,4 @@ extension CGFloat: DatabaseValueConvertible {
         return CGFloat(double)
     }
 }
+#endif

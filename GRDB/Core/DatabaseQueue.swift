@@ -1,4 +1,8 @@
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 #if os(iOS)
 import UIKit
@@ -7,8 +11,10 @@ import UIKit
 public final class DatabaseQueue {
     private let writer: SerializedDatabase
     
+    #if FullFoundation || !canImport(FoundationEssentials)
     /// If Database Suspension is enabled, this array contains the necessary `NotificationCenter` observers.
     private var suspensionObservers: [NSObjectProtocol] = []
+    #endif
     
     // MARK: - Configuration
     
@@ -59,7 +65,9 @@ public final class DatabaseQueue {
             }
         }
         
+        #if FullFoundation || !canImport(FoundationEssentials)
         setupSuspension()
+        #endif
         
         // Be a nice iOS citizen, and don't consume too much memory
         // See https://github.com/groue/GRDB.swift/#memory-management
@@ -112,6 +120,7 @@ public final class DatabaseQueue {
     }
     
     deinit {
+        #if FullFoundation || !canImport(FoundationEssentials)
         // Remove block-based Notification observers.
         suspensionObservers.forEach(NotificationCenter.default.removeObserver(_:))
         
@@ -120,6 +129,7 @@ public final class DatabaseQueue {
         // https://developer.apple.com/library/mac/releasenotes/Foundation/RN-Foundation/index.html#10_11Error
         // Explicit unregistration is required before macOS 10.11.
         NotificationCenter.default.removeObserver(self)
+        #endif
     }
 }
 
@@ -204,6 +214,7 @@ extension DatabaseQueue: DatabaseReader {
         writer.resume()
     }
     
+    #if FullFoundation || !canImport(FoundationEssentials)
     private func setupSuspension() {
         if configuration.observesSuspensionNotifications {
             let center = NotificationCenter.default
@@ -221,6 +232,7 @@ extension DatabaseQueue: DatabaseReader {
             ))
         }
     }
+    #endif
     
     // MARK: - Reading from Database
     

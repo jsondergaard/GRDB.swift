@@ -1,4 +1,8 @@
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 /// A Mutex protects a value with an NSLock.
 ///
@@ -6,7 +10,7 @@ import Foundation
 /// <https://github.com/apple/swift-evolution/blob/main/proposals/0433-mutex.md>
 final class Mutex<T> {
     private var _value: T
-    private var lock = NSLock()
+    private var lock = Lock()
     
     init(_ value: T) {
         _value = value
@@ -16,9 +20,9 @@ final class Mutex<T> {
     ///
     /// - parameter body: A closure that can modify the value.
     func withLock<U>(_ body: (inout T) throws -> U) rethrows -> U {
-        lock.lock()
-        defer { lock.unlock() }
-        return try body(&_value)
+        try lock.synchronized {
+            try body(&_value)
+        }
     }
 }
 
@@ -66,7 +70,7 @@ extension Mutex: @unchecked Sendable where T: Sendable { }
 /// <https://github.com/apple/swift-evolution/blob/main/proposals/0433-mutex.md#interactions-with-swift-concurrency>
 final class UnsafeSendableMutex<T>: @unchecked Sendable {
     private var _value: T
-    private var lock = NSLock()
+    private var lock = Lock()
     
     init(_ value: sending T) {
         _value = value
@@ -76,8 +80,8 @@ final class UnsafeSendableMutex<T>: @unchecked Sendable {
     ///
     /// - parameter body: A closure that can modify the value.
     func withLock<U>(_ body: (inout T) throws -> U) rethrows -> U {
-        lock.lock()
-        defer { lock.unlock() }
-        return try body(&_value)
+        try lock.synchronized {
+            try body(&_value)
+        }
     }
 }

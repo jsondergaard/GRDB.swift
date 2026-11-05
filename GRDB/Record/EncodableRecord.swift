@@ -1,4 +1,8 @@
-import Foundation // For JSONEncoder
+#if FullFoundation || !canImport(FoundationEssentials)
+import Foundation
+#else
+import FoundationEssentials
+#endif // For JSONEncoder
 
 /// A type that can encode itself in a database row.
 ///
@@ -555,18 +559,13 @@ public enum DatabaseDateEncodingStrategy: @unchecked Sendable {
     /// Encodes dates according to the ISO 8601 and RFC 3339 standards
     case iso8601
     
+    #if FullFoundation || !canImport(FoundationEssentials)
     /// Encodes a String, according to the provided formatter
     case formatted(DateFormatter)
+    #endif
     
     /// Encodes the result of the user-provided function
     case custom(@Sendable (Date) -> (any DatabaseValueConvertible)?)
-    
-    // Assume this non-Sendable instance can be used from multiple threads concurrently.
-    nonisolated(unsafe) private static let iso8601Formatter: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = .withInternetDateTime
-        return formatter
-    }()
     
     func encode(_ date: Date) -> DatabaseValue {
         switch self {
@@ -577,13 +576,15 @@ public enum DatabaseDateEncodingStrategy: @unchecked Sendable {
         case .timeIntervalSince1970:
             return date.timeIntervalSince1970.databaseValue
         case .millisecondsSince1970:
-            return Int64(floor(1000.0 * date.timeIntervalSince1970)).databaseValue
+            return Int64((1000.0 * date.timeIntervalSince1970).rounded(.down)).databaseValue
         case .secondsSince1970:
-            return Int64(floor(date.timeIntervalSince1970)).databaseValue
+            return Int64(date.timeIntervalSince1970.rounded(.down)).databaseValue
         case .iso8601:
-            return Self.iso8601Formatter.string(from: date).databaseValue
+            return InternetDateTime.string(from: date).databaseValue
+        #if FullFoundation || !canImport(FoundationEssentials)
         case .formatted(let formatter):
             return formatter.string(from: date).databaseValue
+        #endif
         case .custom(let format):
             return format(date)?.databaseValue ?? .null
         }
@@ -673,6 +674,30 @@ public enum DatabaseColumnEncodingStrategy: Sendable {
     
     // Copied straight from
     // https://github.com/apple/swift-corelibs-foundation/blob/8d6398d76eaf886a214e0bb2bd7549d968f7b40e/Sources/Foundation/JSONEncoder.swift#L127
+    private enum LetterCase {
+        case uppercase, lowercase
+    }
+    
+    /// The first letter of `letterCase` in `range`: Foundation's
+    /// `uppercaseLetters` are Unicode's upper and title case letters.
+    private static func rangeOfLetter(_ letterCase: LetterCase, in string: String, range: Range<String.Index>) -> Range<String.Index>? {
+        #if FullFoundation || !canImport(FoundationEssentials)
+        string.rangeOfCharacter(
+            from: letterCase == .uppercase ? CharacterSet.uppercaseLetters : CharacterSet.lowercaseLetters,
+            options: [],
+            range: range)
+        #else
+        let scalars = string.unicodeScalars
+        return scalars[range].indices.first { index in
+            switch scalars[index].properties.generalCategory {
+            case .uppercaseLetter, .titlecaseLetter: letterCase == .uppercase
+            case .lowercaseLetter: letterCase == .lowercase
+            default: false
+            }
+        }.map { $0..<scalars.index(after: $0) }
+        #endif
+    }
+    
     static func _convertToSnakeCase(_ stringKey: String) -> String {
         //===----------------------------------------------------------------------===//
         //
@@ -701,20 +726,13 @@ public enum DatabaseColumnEncodingStrategy: Sendable {
         var searchRange = stringKey.index(after: wordStart)..<stringKey.endIndex
 
         // Find next uppercase character
-        while let upperCaseRange = stringKey.rangeOfCharacter(
-                from: CharacterSet.uppercaseLetters,
-                options: [], range: searchRange)
-        {
+        while let upperCaseRange = Self.rangeOfLetter(.uppercase, in: stringKey, range: searchRange) {
             let untilUpperCase = wordStart..<upperCaseRange.lowerBound
             words.append(untilUpperCase)
 
             // Find next lowercase character
             searchRange = upperCaseRange.lowerBound..<searchRange.upperBound
-            guard let lowerCaseRange = stringKey.rangeOfCharacter(
-                    from: CharacterSet.lowercaseLetters,
-                    options: [],
-                    range: searchRange)
-            else {
+            guard let lowerCaseRange = Self.rangeOfLetter(.lowercase, in: stringKey, range: searchRange) else {
                 // There are no more lower case letters. Just end here.
                 wordStart = searchRange.lowerBound
                 break

@@ -1,3 +1,4 @@
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
 
 private let integerRoundingBehavior = NSDecimalNumberHandler(
@@ -103,3 +104,4 @@ extension NSNumber: DatabaseValueConvertible {
 }
 
 private let posixLocale = Locale(identifier: "en_US_POSIX")
+#endif

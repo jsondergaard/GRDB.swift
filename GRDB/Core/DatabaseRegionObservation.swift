@@ -1,7 +1,11 @@
 #if canImport(Combine)
 import Combine
 #endif
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 public struct DatabaseRegionObservation: Sendable {
     /// A closure that is evaluated when the observation starts, and returns
@@ -249,7 +253,7 @@ extension DatabasePublishers {
         // .observing state *before* the observation starts.
         private var cancellable: AnyDatabaseCancellable?
         private var state: State
-        private var lock = NSRecursiveLock() // Allow re-entrancy
+        private var lock = RecursiveLock() // Allow re-entrancy
         
         init(
             writer: any DatabaseWriter,

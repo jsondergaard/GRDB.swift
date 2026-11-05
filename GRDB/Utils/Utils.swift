@@ -1,7 +1,12 @@
 #if !canImport(Darwin)
 @preconcurrency import Dispatch
 #endif
+import Dispatch
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 // MARK: - Public
 
@@ -185,6 +190,7 @@ func concat<T>(
     }
 }
 
+#if FullFoundation || !canImport(FoundationEssentials)
 extension NSLocking {
     func synchronized<T>(
         _ message: @autoclosure () -> String = #function,
@@ -221,6 +227,7 @@ extension NSLocking {
         sideEffect?()
     }
 }
+#endif
 
 #if !canImport(ObjectiveC)
 @inlinable func autoreleasepool<Result>(invoking body: () throws -> Result) rethrows -> Result { try body() }

@@ -14,7 +14,11 @@ import GRDBSQLite
 @preconcurrency
 #endif
 import Dispatch
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 public struct Configuration: Sendable {
     
@@ -118,6 +122,7 @@ public struct Configuration: Sendable {
     /// ```
     public var acceptsDoubleQuotedStringLiterals = false
     
+    #if FullFoundation || !canImport(FoundationEssentials)
     /// A boolean value indicating whether the database connection listens to
     /// the ``Database/suspendNotification`` and ``Database/resumeNotification``
     /// notifications.
@@ -129,6 +134,7 @@ public struct Configuration: Sendable {
     /// ``Database/suspendNotification`` for more informations about
     /// suspended databases.
     public var observesSuspensionNotifications = false
+    #endif
     
     /// A boolean value indicating whether statement arguments are visible in
     /// the description of database errors and trace events.

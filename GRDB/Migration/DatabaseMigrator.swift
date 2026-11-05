@@ -1,7 +1,12 @@
 #if canImport(Combine)
 import Combine
 #endif
+import Dispatch
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 // TODO: provide concurrent apis for migrations that run @Sendable closures.
 /// A `DatabaseMigrator` registers and applies database migrations.
@@ -460,7 +465,7 @@ public struct DatabaseMigrator: Sendable {
                 // for an issue created by such databases.
                 //
                 // So let's create a "regular" temporary database:
-                let tmpURL = URL(fileURLWithPath: NSTemporaryDirectory())
+                let tmpURL = FileManager.default.temporaryDirectory
                     .appendingPathComponent(ProcessInfo.processInfo.globallyUniqueString)
                 defer {
                     try? FileManager().removeItem(at: tmpURL)

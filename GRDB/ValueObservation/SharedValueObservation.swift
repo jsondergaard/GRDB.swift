@@ -1,4 +1,9 @@
+import Dispatch
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 /// The extent of the shared subscription to a ``SharedValueObservation``.
 public enum SharedValueObservationExtent: Sendable {
@@ -171,7 +176,7 @@ public final class SharedValueObservation<Element: Sendable>: @unchecked Sendabl
     private let startObservation: ValueObservationStart<Element>
     // Clients are notified outside of the lock, so that a client can be
     // cancelled from any thread during a notification without deadlock.
-    private let lock = NSLock()
+    private let lock = Lock()
     
     // protected by lock
     private var clients: [Client]

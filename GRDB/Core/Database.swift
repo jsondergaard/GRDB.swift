@@ -11,7 +11,11 @@ import GRDBSQLCipher
 import GRDBSQLite
 #endif
 
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 /// A raw SQLite connection, suitable for the SQLite C API.
 public typealias SQLiteConnection = OpaquePointer
@@ -552,9 +556,14 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
         // (which happens when starting a ValueObservation).
         // See <https://github.com/groue/GRDB.swift/issues/1383>.
         let walPath = path + "-wal"
-        if try FileManager.default.fileExists(atPath: walPath) == false
+        #if FullFoundation || !canImport(FoundationEssentials)
+        let walIsEmpty = try FileManager.default.fileExists(atPath: walPath) == false
             || (URL(fileURLWithPath: walPath).resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0) == 0
-        {
+        #else
+        let walIsEmpty = try FileManager.default.fileExists(atPath: walPath) == false
+            || (FileManager.default.attributesOfItem(atPath: walPath)[.size] as? Int ?? 0) == 0
+        #endif
+        if walIsEmpty {
             try inSavepoint {
                 try execute(sql: """
                     CREATE TABLE grdb_issue_102 (id INTEGER PRIMARY KEY);
@@ -610,17 +619,21 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
         add(function: .capitalize)
         add(function: .lowercase)
         add(function: .uppercase)
+        #if FullFoundation || !canImport(FoundationEssentials)
         add(function: .localizedCapitalize)
         add(function: .localizedLowercase)
         add(function: .localizedUppercase)
+        #endif
     }
     
     private func setupDefaultCollations() {
         add(collation: .unicodeCompare)
+        #if FullFoundation || !canImport(FoundationEssentials)
         add(collation: .caseInsensitiveCompare)
         add(collation: .localizedCaseInsensitiveCompare)
         add(collation: .localizedCompare)
         add(collation: .localizedStandardCompare)
+        #endif
     }
     
     private func setupAuthorizer() {
@@ -1173,6 +1186,7 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
     
     // MARK: - Database Suspension
     
+    #if FullFoundation || !canImport(FoundationEssentials)
     /// When this notification is posted, databases which were opened with the
     /// ``Configuration/observesSuspensionNotifications`` configuration flag
     /// are suspended.
@@ -1193,6 +1207,7 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
     ///
     /// - note: [**🔥 EXPERIMENTAL**](https://github.com/groue/GRDB.swift/blob/master/README.md#what-are-experimental-features)
     public static let resumeNotification = Notification.Name("GRDB.Database.Resume")
+    #endif
     
     /// Suspends the database. A suspended database prevents database locks in
     /// order to avoid the [`0xdead10cc`
@@ -2323,7 +2338,7 @@ extension Database {
             case let .statement(statement):
                 return statement.description
             case let .profile(statement: statement, duration: duration):
-                let durationString = String(format: "%.3f", duration)
+                let durationString = Self.secondsString(duration)
                 return "\(durationString)s \(statement)"
             }
         }
@@ -2347,9 +2362,21 @@ extension Database {
             case let .statement(statement):
                 return statement.expandedSQL
             case let .profile(statement: statement, duration: duration):
-                let durationString = String(format: "%.3f", duration)
+                let durationString = Self.secondsString(duration)
                 return "\(durationString)s \(statement.expandedSQL)"
             }
+        }
+        
+        /// The duration with three decimals, as `%.3f` writes it.
+        private static func secondsString(_ duration: TimeInterval) -> String {
+            #if FullFoundation || !canImport(FoundationEssentials)
+            String(format: "%.3f", duration)
+            #else
+            // `String(format:)` needs full Foundation.
+            let milliseconds = Int64((duration * 1000).rounded())
+            let fraction = String(milliseconds % 1000)
+            return "\(milliseconds / 1000)." + String(repeating: "0", count: 3 - fraction.count) + fraction
+            #endif
         }
     }
     

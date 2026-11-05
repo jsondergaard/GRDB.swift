@@ -1,4 +1,9 @@
+import Dispatch
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 /// A class that serializes accesses to an SQLite connection.
 final class SerializedDatabase {

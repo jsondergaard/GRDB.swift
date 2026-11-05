@@ -1,3 +1,4 @@
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
 
 /// NSData is convertible to and from DatabaseValue.
@@ -23,3 +24,4 @@ extension NSData: DatabaseValueConvertible {
         return cast(data)
     }
 }
+#endif

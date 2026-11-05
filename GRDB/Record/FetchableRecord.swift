@@ -1,4 +1,8 @@
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 /// A type that can decode itself from a database row.
 ///
@@ -1069,8 +1073,10 @@ public enum DatabaseDateDecodingStrategy: @unchecked Sendable {
     /// Decodes dates according to the ISO 8601 standards
     case iso8601
     
+    #if FullFoundation || !canImport(FoundationEssentials)
     /// Decodes a String, according to the provided formatter
     case formatted(DateFormatter)
+    #endif
     
     /// Decodes according to the user-provided function.
     ///

@@ -1,5 +1,10 @@
 import Dispatch
+import Dispatch
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 /// A type that determines when `ValueObservation` notifies its fresh values.
 ///
@@ -110,9 +115,15 @@ public struct ImmediateValueObservationScheduler: ValueObservationMainActorSched
     public init() { }
     
     public func immediateInitialValue() -> Bool {
+        #if FullFoundation || !canImport(FoundationEssentials)
         GRDBPrecondition(
             Thread.isMainThread,
             "ValueObservation must be started from the main thread.")
+        #else
+        // `Thread` needs full Foundation. Values are notified on the main
+        // queue, so observation must start there.
+        dispatchPrecondition(condition: .onQueue(.main))
+        #endif
         return true
     }
     

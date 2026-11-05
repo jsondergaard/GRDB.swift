@@ -10,19 +10,27 @@ import SQLCipher
 import GRDBSQLite
 #endif
 
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 /// A raw SQLite statement, suitable for the SQLite C API.
 public typealias SQLiteStatement = OpaquePointer
 
 extension String {
-    /// SQL statements are separated by semicolons and white spaces.
+    /// SQL statements are separated by semicolons and white spaces: the
+    /// scalars of `CharacterSet.whitespacesAndNewlines`, which are those with
+    /// the Unicode White_Space property.
     ///
-    /// This character set is not an accurate representation of actual SQLite
-    /// separators (which do not include non-ASCII white spaces for example),
-    /// and must not be used for parsing. Its only purpose is to trim compiled
-    /// SQL statements with `String.trimmedSQLStatement`.
-    private static let sqlStatementSeparators = CharacterSet(charactersIn: ";").union(.whitespacesAndNewlines)
+    /// This is not an accurate representation of actual SQLite separators
+    /// (which do not include non-ASCII white spaces for example), and must not
+    /// be used for parsing. Its only purpose is to trim compiled SQL
+    /// statements with `String.trimmedSQLStatement`.
+    private static func isSQLStatementSeparator(_ scalar: Unicode.Scalar) -> Bool {
+        scalar == ";" || scalar.properties.isWhitespace
+    }
     
     /// Returns a string trimmed from SQL statement separators.
     ///
@@ -33,7 +41,10 @@ extension String {
     ///
     /// - precondition: the input string is a successfully compiled SQL statement.
     var trimmedSQLStatement: String {
-        trimmingCharacters(in: String.sqlStatementSeparators)
+        guard let start = unicodeScalars.firstIndex(where: { !String.isSQLStatementSeparator($0) }),
+              let end = unicodeScalars.lastIndex(where: { !String.isSQLStatementSeparator($0) })
+        else { return "" }
+        return String(unicodeScalars[start...end])
     }
 }
 

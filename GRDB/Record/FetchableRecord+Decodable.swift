@@ -10,7 +10,11 @@ import SQLCipher
 import GRDBSQLite
 #endif
 
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 extension FetchableRecord where Self: Decodable {
     /// Creates a record from `row`, using the `Decodable` conformance.
@@ -675,13 +679,6 @@ extension ColumnDecoder: SingleValueDecodingContainer {
     }
 }
 
-// Assume this non-Sendable instance can be used from multiple threads concurrently.
-nonisolated(unsafe) private let iso8601Formatter: ISO8601DateFormatter = {
-    let formatter = ISO8601DateFormatter()
-    formatter.formatOptions = .withInternetDateTime
-    return formatter
-}()
-
 extension DatabaseDataDecodingStrategy {
     fileprivate func decodeIfPresent(fromRow row: Row, atUncheckedIndex index: Int) throws -> Data? {
         if let sqliteStatement = row.sqliteStatement {
@@ -856,13 +853,14 @@ extension DatabaseDateDecodingStrategy {
             return Date(timeIntervalSince1970: timeInterval / 1000.0)
         case .iso8601:
             let string = String(sqliteStatement: sqliteStatement, index: index)
-            guard let date = iso8601Formatter.date(from: string) else {
+            guard let date = InternetDateTime.date(from: string) else {
                 throw RowDecodingError.valueMismatch(
                     Date.self,
                     context: context(),
                     databaseValue: DatabaseValue(sqliteStatement: sqliteStatement, index: index))
             }
             return date
+        #if FullFoundation || !canImport(FoundationEssentials)
         case .formatted(let formatter):
             let string = String(sqliteStatement: sqliteStatement, index: index)
             guard let date = formatter.date(from: string) else {
@@ -872,6 +870,7 @@ extension DatabaseDateDecodingStrategy {
                     databaseValue: DatabaseValue(sqliteStatement: sqliteStatement, index: index))
             }
             return date
+        #endif
         case .custom(let format):
             let dbValue = DatabaseValue(sqliteStatement: sqliteStatement, index: index)
             guard let date = format(dbValue) else {
@@ -942,11 +941,13 @@ extension DatabaseDateDecodingStrategy {
         case .iso8601:
             return String
                 .fromDatabaseValue(dbValue)
-                .flatMap { iso8601Formatter.date(from: $0) }
+                .flatMap { InternetDateTime.date(from: $0) }
+        #if FullFoundation || !canImport(FoundationEssentials)
         case .formatted(let formatter):
             return String
                 .fromDatabaseValue(dbValue)
                 .flatMap { formatter.date(from: $0) }
+        #endif
         case .custom(let format):
             return format(dbValue)
         }

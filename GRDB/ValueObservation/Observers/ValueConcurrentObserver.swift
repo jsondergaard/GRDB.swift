@@ -1,4 +1,9 @@
+import Dispatch
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 /// `ValueConcurrentObserver` observes the database for `ValueObservation`, in
 /// a `DatabasePool`.
@@ -136,7 +141,7 @@ where Reducer: ValueReducer,
     /// Check out this compiler bug:
     /// - <https://github.com/groue/GRDB.swift/issues/1026>
     /// - <https://github.com/groue/GRDB.swift/pull/1025>
-    private let lock = NSLock()
+    private let lock = Lock()
     
     /// The dispatch queue where database values are reduced into observed
     /// values before being notified. Protects `reducer`.

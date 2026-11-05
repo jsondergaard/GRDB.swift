@@ -1,6 +1,10 @@
 #if canImport(Combine)
 import Combine
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 /// A publisher that delivers values to its downstream subscriber on a
 /// specific scheduler.
@@ -51,7 +55,7 @@ where
     }
     
     private var state: State
-    private let lock = NSRecursiveLock()
+    private let lock = RecursiveLock()
     
     init(
         upstream: Upstream,

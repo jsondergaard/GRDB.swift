@@ -1,3 +1,4 @@
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
 
 /// NSNull adopts DatabaseValueConvertible
@@ -9,3 +10,4 @@ extension NSNull: DatabaseValueConvertible {
     /// Returns nil.
     public static func fromDatabaseValue(_ dbValue: DatabaseValue) -> Self? { nil }
 }
+#endif

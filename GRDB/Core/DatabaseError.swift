@@ -10,7 +10,11 @@ import SQLCipher
 import GRDBSQLite
 #endif
 
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 /// An SQLite result code.
 ///
@@ -606,6 +610,7 @@ extension DatabaseError: CustomStringConvertible {
     }
 }
 
+#if FullFoundation || !canImport(FoundationEssentials)
 extension DatabaseError: CustomNSError {
     /// Part of the `CustomNSError` conformance.
     ///
@@ -626,3 +631,4 @@ extension DatabaseError: CustomNSError {
         return userInfo
     }
 }
+#endif

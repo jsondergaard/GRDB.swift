@@ -2,7 +2,11 @@
 import Combine
 #endif
 import Dispatch
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 public struct ValueObservation<Reducer: ValueReducer>: Sendable {
     var events = ValueObservationEvents()
@@ -556,7 +560,7 @@ extension DatabasePublishers {
         // can change the state even before the cancellable is known.
         private var cancellable: AnyDatabaseCancellable?
         private var state: State
-        private var lock = NSRecursiveLock() // Allow re-entrancy
+        private var lock = RecursiveLock() // Allow re-entrancy
         
         init(
             start: @escaping ValueObservationStart<Downstream.Input>,

@@ -1,4 +1,8 @@
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 extension EncodableRecord where Self: Encodable {
     /// Encodes the record into the provided persistence container, using the

@@ -10,8 +10,13 @@ import SQLCipher
 import GRDBSQLite
 #endif
 
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
+#if FullFoundation || !canImport(FoundationEssentials)
 /// NSDate is stored in the database using the format
 /// "yyyy-MM-dd HH:mm:ss.SSS", in the UTC time zone.
 extension NSDate: DatabaseValueConvertible {
@@ -40,6 +45,7 @@ extension NSDate: DatabaseValueConvertible {
         return cast(date)
     }
 }
+#endif
 
 /// Date is stored in the database using the format
 /// "yyyy-MM-dd HH:mm:ss.SSS", in the UTC time zone.
@@ -47,7 +53,7 @@ extension Date: DatabaseValueConvertible {
     /// Returns a TEXT database value that contains the date encoded as
     /// "yyyy-MM-dd HH:mm:ss.SSS", in the UTC time zone.
     public var databaseValue: DatabaseValue {
-        storageDateFormatter.string(from: self).databaseValue
+        storageString(self).databaseValue
     }
     
     /// Creates an `Date` with the specified database value.
@@ -151,6 +157,7 @@ extension Date: StatementColumnConvertible {
     }
 }
 
+#if FullFoundation || !canImport(FoundationEssentials)
 /// The DatabaseDate date formatter for stored dates.
 private let storageDateFormatter: DateFormatter = {
     let formatter = DateFormatter()
@@ -159,6 +166,36 @@ private let storageDateFormatter: DateFormatter = {
     formatter.timeZone = TimeZone(secondsFromGMT: 0)
     return formatter
 }()
+
+private func storageString(_ date: Date) -> String {
+    storageDateFormatter.string(from: date)
+}
+#else
+/// "yyyy-MM-dd HH:mm:ss.SSS" in UTC, without DateFormatter, which needs
+/// full Foundation. Milliseconds round half up, as DateFormatter rounds them.
+private func storageString(_ date: Date) -> String {
+    let milliseconds = Int64((date.timeIntervalSince1970 * 1000 + 0.5).rounded(.down))
+    let seconds = milliseconds >= 0 ? milliseconds / 1000 : (milliseconds - 999) / 1000
+    let days = seconds >= 0 ? seconds / 86400 : (seconds - 86399) / 86400
+    let time = seconds - days * 86400
+    // Howard Hinnant's civil_from_days
+    let z = days + 719468
+    let era = (z >= 0 ? z : z - 146096) / 146097
+    let dayOfEra = z - era * 146097
+    let yearOfEra = (dayOfEra - dayOfEra / 1460 + dayOfEra / 36524 - dayOfEra / 146096) / 365
+    let dayOfYear = dayOfEra - (365 * yearOfEra + yearOfEra / 4 - yearOfEra / 100)
+    let shiftedMonth = (5 * dayOfYear + 2) / 153
+    let day = dayOfYear - (153 * shiftedMonth + 2) / 5 + 1
+    let month = shiftedMonth < 10 ? shiftedMonth + 3 : shiftedMonth - 9
+    let year = yearOfEra + era * 400 + (month <= 2 ? 1 : 0)
+    func padded(_ value: Int64, _ width: Int) -> String {
+        let digits = String(value)
+        return String(repeating: "0", count: max(0, width - digits.count)) + digits
+    }
+    return "\(padded(year, 4))-\(padded(month, 2))-\(padded(day, 2)) "
+        + "\(padded(time / 3600, 2)):\(padded(time % 3600 / 60, 2)):\(padded(time % 60, 2)).\(padded(milliseconds - seconds * 1000, 3))"
+}
+#endif
 
 // The NSCalendar for stored dates.
 private let UTCCalendar: Calendar = {

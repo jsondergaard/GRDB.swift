@@ -11,7 +11,11 @@ import SQLCipher
 import GRDBSQLite
 #endif
 
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 
 /// A low-level SQLite function that lets FTS5Tokenizer notify tokens.
 ///

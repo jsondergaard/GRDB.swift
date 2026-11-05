@@ -1,5 +1,9 @@
 import Dispatch
+#if FullFoundation || !canImport(FoundationEssentials)
 import Foundation
+#else
+import FoundationEssentials
+#endif
 #if os(iOS)
 import UIKit
 #endif
@@ -13,8 +17,10 @@ public final class DatabasePool {
     
     let databaseSnapshotCountMutex = Mutex(0)
     
+    #if FullFoundation || !canImport(FoundationEssentials)
     /// If Database Suspension is enabled, this array contains the necessary `NotificationCenter` observers.
     private var suspensionObservers: [NSObjectProtocol] = []
+    #endif
     
     // MARK: - Database Information
     
@@ -83,7 +89,9 @@ public final class DatabasePool {
             }
         }
         
+        #if FullFoundation || !canImport(FoundationEssentials)
         setupSuspension()
+        #endif
         
         // Be a nice iOS citizen, and don't consume too much memory
         // See https://github.com/groue/GRDB.swift/#memory-management
@@ -95,6 +103,7 @@ public final class DatabasePool {
     }
     
     deinit {
+        #if FullFoundation || !canImport(FoundationEssentials)
         // Remove block-based Notification observers.
         suspensionObservers.forEach(NotificationCenter.default.removeObserver(_:))
         
@@ -103,6 +112,7 @@ public final class DatabasePool {
         // https://developer.apple.com/library/mac/releasenotes/Foundation/RN-Foundation/index.html#10_11Error
         // Explicit unregistration is required before macOS 10.11.
         NotificationCenter.default.removeObserver(self)
+        #endif
         
         // Close reader connections before the writer connection.
         // Context: https://github.com/groue/GRDB.swift/issues/739
@@ -315,6 +325,7 @@ extension DatabasePool: DatabaseReader {
         writer.resume()
     }
     
+    #if FullFoundation || !canImport(FoundationEssentials)
     private func setupSuspension() {
         if configuration.observesSuspensionNotifications {
             let center = NotificationCenter.default
@@ -332,6 +343,7 @@ extension DatabasePool: DatabaseReader {
             ))
         }
     }
+    #endif
     
     // MARK: - Reading from Database
     
