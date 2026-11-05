@@ -19,6 +19,17 @@ var swiftSettings: [SwiftSetting] = [
     .define("SQLITE_DISABLE_SNAPSHOT", .when(platforms: [.linux])),
 ]
 var cSettings: [CSetting] = []
+
+// The privacy manifest is for Apple platforms. Elsewhere, the resource
+// accessor SwiftPM generates for it would link full Foundation, and ICU.
+// A manifest evaluated on a Mac adds it when cross-compiling too.
+#if canImport(Darwin)
+let privacyManifestResources: [Resource] = [.copy("PrivacyInfo.xcprivacy")]
+let privacyManifestExclude: [String] = []
+#else
+let privacyManifestResources: [Resource] = []
+let privacyManifestExclude: [String] = ["PrivacyInfo.xcprivacy"]
+#endif
 var dependencies: [PackageDescription.Package.Dependency] = []
 
 // Don't rely on those environment variables. They are ONLY testing conveniences:
@@ -91,7 +102,8 @@ let package = Package(
                 //.target(name: "GRDBSQLCipher"),
             ],
             path: "GRDB",
-            resources: [.copy("PrivacyInfo.xcprivacy")],
+            exclude: privacyManifestExclude,
+            resources: privacyManifestResources,
             cSettings: cSettings,
             swiftSettings: swiftSettings + [
                 .enableUpcomingFeature("MemberImportVisibility"),
