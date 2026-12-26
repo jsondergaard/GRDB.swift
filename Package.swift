@@ -107,6 +107,12 @@ let package = Package(
             cSettings: cSettings,
             swiftSettings: swiftSettings + [
                 .enableUpcomingFeature("MemberImportVisibility"),
+                // Debug builds of what uses GRDB run it optimized, with its
+                // assertions. Not on Windows, whose toolchain stops at
+                // assertions of the optimizer's own.
+                .unsafeFlags(
+                    ["-O", "-assert-config", "Debug"],
+                    .when(platforms: darwinPlatforms + [.linux, .android], configuration: .debug)),
             ]),
         .testTarget(
             name: "GRDBTests",
